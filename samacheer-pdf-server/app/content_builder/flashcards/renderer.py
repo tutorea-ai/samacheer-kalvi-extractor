@@ -351,6 +351,7 @@ kbd{font-family:inherit;font-size:11.5px;border:1px solid var(--line-2);border-b
 .empty{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:40px 24px;text-align:center;color:var(--ink-2)}
 
 #print-list{display:none}
+.print-mode{display:none}
 
 @media (max-width:640px){
   .wrap{padding:16px 16px 40px}
@@ -408,6 +409,25 @@ kbd{font-family:inherit;font-size:11.5px;border:1px solid var(--line-2);border-b
   .wrap{max-width:none;padding:0}
   .intro,.toolbar,.notice,#app{display:none !important}
   #print-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  /* Test myself sheet: one card per row — question 40% | dashed fold line | answer 60% */
+  /* Print-only heading: hidden inside the Node iframe (?embed=1) on screen, always shown on paper */
+  .embed .page-head,.page-head{display:block !important;margin:0 0 10px}
+  .page-head .eyebrow{font-size:10.5px;color:#444}
+  .page-head h1{font-size:20px;margin-top:2px}
+  .print-mode{display:block;font-size:11px;color:#444;margin-top:2px}
+  #print-list.print-test{display:block}
+  #print-list .print-row{display:grid;grid-template-columns:2fr 3fr;break-inside:avoid;page-break-inside:avoid;
+    border:1px solid #bbb;border-radius:8px;margin:0 0 8px;color:#000}
+  #print-list .print-q{padding:10px 12px;border-right:1.5px dashed #888}
+  #print-list .print-a{padding:10px 12px}
+  #print-list .print-row .card-title{font-family:'Noto Serif',Georgia,serif;font-size:14px;font-weight:600;margin-top:6px;line-height:1.25}
+  #print-list .print-row .label{margin-top:10px;font-size:10px}
+  #print-list .print-row .prompt{margin-top:4px;font-size:12px}
+  #print-list .print-row .bullets{margin-top:0;gap:4px}
+  #print-list .print-row .bullets li{font-size:11.5px}
+  #print-list .print-row .formula{justify-content:flex-start;margin-top:8px}
+  #print-list .print-row .formula span{font-size:12.5px;padding:3px 8px;white-space:normal}
+  #print-list .print-row .tip{font-size:11.5px;margin-top:8px}
   #print-list .read-card::before{display:none}
   #print-list .read-card{break-inside:avoid;page-break-inside:avoid;padding:12px;border-radius:8px;
     --card-bg:#fff;--card-border:#bbb;--surface:#fff;--ink:#000;--ink-2:#222;--ink-3:#444;--line-back:#bbb;
@@ -426,6 +446,7 @@ kbd{font-family:inherit;font-size:11.5px;border:1px solid var(--line-2);border-b
   <header class="page-head">
     <div class="eyebrow">%%META%%</div>
     <h1>%%TITLE%%</h1>
+    <div class="print-mode" id="print-mode"></div>
   </header>
 
   <section class="intro">
@@ -637,8 +658,24 @@ kbd{font-family:inherit;font-size:11.5px;border:1px solid var(--line-2);border-b
       ? '<div class="grid">' + list.map(function(c){ return readCard(c, true); }).join("") + '</div>'
       : '<div class="empty">No cards in this set.</div>';
   }
+  // Test myself prints one row per card: question left, answer right (fold along the dashed line)
+  function printRow(c){
+    return '<article class="print-row">' +
+      '<div class="print-q">' +
+        '<div class="face-top">' + chip(c) + '<span class="day">' + c.dayLabel + '</span></div>' +
+        '<div class="card-title">' + c.title + '</div>' +
+        '<div class="label">Try to remember</div>' +
+        '<div class="prompt">' + c.prompt + '</div>' +
+      '</div>' +
+      '<div class="print-a">' + answerHTML(c) + '</div>' +
+    '</article>';
+  }
   function renderPrint(){
-    document.getElementById("print-list").innerHTML = filtered().map(function(c){ return readCard(c, false); }).join("");
+    var el = document.getElementById("print-list"), test = S.mode === "test";
+    el.className = test ? "print-test" : "print-read";
+    document.getElementById("print-mode").textContent =
+      test ? "Test myself · fold along the dashed line to hide the answers" : "Quick read";
+    el.innerHTML = filtered().map(function(c){ return test ? printRow(c) : readCard(c, false); }).join("");
   }
 
   function render(){
